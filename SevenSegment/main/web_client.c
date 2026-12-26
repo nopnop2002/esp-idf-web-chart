@@ -50,46 +50,18 @@ static void timer_cb(TimerHandle_t xTimer)
 
 // convert from gpio to adc1 channel
 adc_channel_t gpio2adc(int gpio) {
-#if CONFIG_IDF_TARGET_ESP32
-	if (gpio == 32) return ADC1_GPIO32_CHANNEL;
-	if (gpio == 33) return ADC1_GPIO33_CHANNEL;
-	if (gpio == 34) return ADC1_GPIO34_CHANNEL;
-	if (gpio == 35) return ADC1_GPIO35_CHANNEL;
-	if (gpio == 36) return ADC1_GPIO36_CHANNEL;
-	if (gpio == 37) return ADC1_GPIO37_CHANNEL;
-	if (gpio == 38) return ADC1_GPIO38_CHANNEL;
-	if (gpio == 39) return ADC1_GPIO39_CHANNEL;
-
-#elif CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
-	if (gpio == 1) return ADC1_GPIO1_CHANNEL;
-	if (gpio == 2) return ADC1_GPIO2_CHANNEL;
-	if (gpio == 3) return ADC1_GPIO3_CHANNEL;
-	if (gpio == 4) return ADC1_GPIO4_CHANNEL;
-	if (gpio == 5) return ADC1_GPIO5_CHANNEL;
-	if (gpio == 6) return ADC1_GPIO6_CHANNEL;
-	if (gpio == 7) return ADC1_GPIO7_CHANNEL;
-	if (gpio == 8) return ADC1_GPIO8_CHANNEL;
-	if (gpio == 9) return ADC1_GPIO9_CHANNEL;
-	if (gpio == 10) return ADC1_GPIO10_CHANNEL;
-
-#elif CONFIG_IDF_TARGET_ESP32C2 || CONFIG_IDF_TARGET_ESP32C3
-	if (gpio == 0) return ADC1_GPIO0_CHANNEL;
-	if (gpio == 1) return ADC1_GPIO1_CHANNEL;
-	if (gpio == 2) return ADC1_GPIO2_CHANNEL;
-	if (gpio == 3) return ADC1_GPIO3_CHANNEL;
-	if (gpio == 4) return ADC1_GPIO4_CHANNEL;
-
-#elif CONFIG_IDF_TARGET_ESP32C6
-	if (gpio == 0) return ADC1_GPIO0_CHANNEL;
-	if (gpio == 1) return ADC1_GPIO1_CHANNEL;
-	if (gpio == 2) return ADC1_GPIO2_CHANNEL;
-	if (gpio == 3) return ADC1_GPIO3_CHANNEL;
-	if (gpio == 4) return ADC1_GPIO4_CHANNEL;
-	if (gpio == 5) return ADC1_GPIO5_CHANNEL;
-	if (gpio == 6) return ADC1_GPIO6_CHANNEL;
-
-#endif
-	return -1;
+	adc_unit_t adc_unit_id;
+	adc_channel_t adc_channel;
+	esp_err_t err = adc_oneshot_io_to_channel(gpio, &adc_unit_id, &adc_channel);
+	if (err != ESP_OK) {
+		ESP_LOGE(TAG, "adc_oneshot_io_to_channel fail gpio=%d", gpio);
+		return -1;
+	}
+	if (adc_unit_id != ADC_UNIT_1) {
+		ESP_LOGE(TAG, "gpio[%d] is not adc1", gpio);
+		return -1;
+	}
+	return adc_channel;
 }
 
 static bool adc_calibration_init(adc_unit_t unit, adc_atten_t atten, adc_cali_handle_t *out_handle)
